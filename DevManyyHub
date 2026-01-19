@@ -1,0 +1,165 @@
+--// DevManyy Hub - WalkSpeed GUI
+--// LocalScript - StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+
+--// SETTINGS
+local DEFAULT_SPEED = 16
+local MAX_SPEED = 100
+
+--// GUI SETUP
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "DevManyyHub"
+ScreenGui.Parent = player:WaitForChild("PlayerGui")
+ScreenGui.ResetOnSpawn = false
+
+--// MAIN FRAME
+local MainFrame = Instance.new("Frame")
+MainFrame.Parent = ScreenGui
+MainFrame.Size = UDim2.fromScale(0.35, 0.4)
+MainFrame.Position = UDim2.fromScale(0.325, 0.3)
+MainFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+MainFrame.BorderSizePixel = 0
+MainFrame.ClipsDescendants = true
+
+local Corner = Instance.new("UICorner", MainFrame)
+Corner.CornerRadius = UDim.new(0,18)
+
+--// SHADOW
+local Shadow = Instance.new("ImageLabel")
+Shadow.Parent = MainFrame
+Shadow.AnchorPoint = Vector2.new(0.5,0.5)
+Shadow.Position = UDim2.fromScale(0.5,0.5)
+Shadow.Size = UDim2.fromScale(1.1,1.1)
+Shadow.BackgroundTransparency = 1
+Shadow.Image = "rbxassetid://1316045217"
+Shadow.ImageTransparency = 0.7
+Shadow.ZIndex = 0
+
+--// TITLE
+local Title = Instance.new("TextLabel")
+Title.Parent = MainFrame
+Title.Text = "DEVMANYY HUB"
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 28
+Title.TextColor3 = Color3.fromRGB(255,70,70)
+Title.BackgroundTransparency = 1
+Title.Size = UDim2.fromScale(1,0.2)
+Title.ZIndex = 2
+
+--// TOGGLE ARROW
+local ToggleButton = Instance.new("TextButton")
+ToggleButton.Parent = MainFrame
+ToggleButton.Text = "˅"
+ToggleButton.Font = Enum.Font.GothamBold
+ToggleButton.TextSize = 22
+ToggleButton.TextColor3 = Color3.fromRGB(255,255,255)
+ToggleButton.BackgroundTransparency = 1
+ToggleButton.Size = UDim2.fromScale(0.1,0.1)
+ToggleButton.Position = UDim2.fromScale(0.9,0.05)
+
+--// SLIDER BAR
+local SliderBar = Instance.new("Frame")
+SliderBar.Parent = MainFrame
+SliderBar.Position = UDim2.fromScale(0.1,0.45)
+SliderBar.Size = UDim2.fromScale(0.8,0.02)
+SliderBar.BackgroundColor3 = Color3.fromRGB(200,200,200)
+SliderBar.BorderSizePixel = 0
+Instance.new("UICorner", SliderBar)
+
+--// SLIDER KNOB
+local Knob = Instance.new("Frame")
+Knob.Parent = SliderBar
+Knob.Size = UDim2.fromScale(0.05,2.5)
+Knob.Position = UDim2.fromScale(0, -0.75)
+Knob.BackgroundColor3 = Color3.fromRGB(255,255,255)
+Instance.new("UICorner", Knob)
+
+--// SPEED TEXT
+local SpeedLabel = Instance.new("TextLabel")
+SpeedLabel.Parent = MainFrame
+SpeedLabel.Text = "Speed : 16"
+SpeedLabel.Font = Enum.Font.Gotham
+SpeedLabel.TextSize = 18
+SpeedLabel.TextColor3 = Color3.fromRGB(230,230,230)
+SpeedLabel.BackgroundTransparency = 1
+SpeedLabel.Position = UDim2.fromScale(0.1,0.55)
+SpeedLabel.Size = UDim2.fromScale(0.8,0.1)
+
+--// ON / OFF BUTTON
+local ToggleSpeed = Instance.new("TextButton")
+ToggleSpeed.Parent = MainFrame
+ToggleSpeed.Text = "ON"
+ToggleSpeed.Font = Enum.Font.GothamBold
+ToggleSpeed.TextSize = 22
+ToggleSpeed.TextColor3 = Color3.fromRGB(0,255,100)
+ToggleSpeed.BackgroundTransparency = 1
+ToggleSpeed.Position = UDim2.fromScale(0.3,0.7)
+ToggleSpeed.Size = UDim2.fromScale(0.4,0.15)
+
+--// STATES
+local dragging = false
+local enabled = true
+local collapsed = false
+
+--// FUNCTIONS
+local function Tween(obj, goal, time)
+	TweenService:Create(obj, TweenInfo.new(time, Enum.EasingStyle.Quint, Enum.EasingDirection.Out), goal):Play()
+end
+
+--// SLIDER LOGIC
+Knob.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = true
+	end
+end)
+
+game:GetService("UserInputService").InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		dragging = false
+	end
+end)
+
+game:GetService("RunService").RenderStepped:Connect(function()
+	if dragging then
+		local mouseX = game:GetService("UserInputService"):GetMouseLocation().X
+		local relative = math.clamp((mouseX - SliderBar.AbsolutePosition.X) / SliderBar.AbsoluteSize.X, 0, 1)
+		Knob.Position = UDim2.fromScale(relative, -0.75)
+
+		local speed = math.floor(relative * MAX_SPEED)
+		SpeedLabel.Text = "Speed : "..speed
+
+		if enabled then
+			humanoid.WalkSpeed = speed
+		end
+	end
+end)
+
+--// ON OFF
+ToggleSpeed.MouseButton1Click:Connect(function()
+	enabled = not enabled
+	if enabled then
+		ToggleSpeed.Text = "ON"
+		ToggleSpeed.TextColor3 = Color3.fromRGB(0,255,100)
+		humanoid.WalkSpeed = tonumber(SpeedLabel.Text:match("%d+")) or DEFAULT_SPEED
+	else
+		ToggleSpeed.Text = "OFF"
+		ToggleSpeed.TextColor3 = Color3.fromRGB(255,80,80)
+		humanoid.WalkSpeed = DEFAULT_SPEED
+	end
+end)
+
+--// COLLAPSE / EXPAND
+ToggleButton.MouseButton1Click:Connect(function()
+	collapsed = not collapsed
+	if collapsed then
+		Tween(MainFrame, {Size = UDim2.fromScale(0.25,0.1)}, 0.5)
+		Title.Text = "DevManyy Hub"
+		ToggleButton.Text = "˄"
+		for _,v in pairs(MainFrame:GetChildren()) do
+			if v ~= Title and v ~= ToggleButton and not v:IsA("UICorner") then
+			
